@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local video files
+input/
+
+# Generated output
+projects/
+previews/
+
+# Test artifacts
+test_*/
+
+# macOS
+.DS_Store
+
+# Backups
+backups/schema_v1_pre_release/
