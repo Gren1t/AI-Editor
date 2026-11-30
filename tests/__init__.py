@@ -1,0 +1,1 @@
+"""Tests for AI Video Editor - Phase 1: Video Analyzer"""

@@ -1,0 +1,557 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/analysis-report-v1.json",
+  "title": "Video Analysis Report",
+  "description": "Unified JSON schema for video analysis results",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version of this schema"
+    },
+    "analysis_id": {
+      "type": "string",
+      "description": "UUID of this analysis run"
+    },
+    "source_media": {
+      "$ref": "#/$defs/source_media"
+    },
+    "analysis": {
+      "$ref": "#/$defs/analysis_metadata"
+    },
+    "scenes": {
+      "type": "array",
+      "description": "Detected scenes in the video",
+      "items": {
+        "$ref": "#/$defs/scene"
+      }
+    },
+    "keyframes": {
+      "type": "array",
+      "description": "Extracted keyframe images",
+      "items": {
+        "$ref": "#/$defs/keyframe"
+      }
+    },
+    "transcription": {
+      "$ref": "#/$defs/transcription"
+    },
+    "silence_regions": {
+      "type": "array",
+      "description": "Detected silence segments in the audio",
+      "items": {
+        "$ref": "#/$defs/silence_region"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "description": "Error information from failed operations",
+      "items": {
+        "$ref": "#/$defs/error"
+      }
+    },
+    "analysis_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Legacy alias of analysis.completed_at; UTC ISO 8601 timestamp"
+    }
+  },
+  "required": [
+    "schema_version",
+    "analysis_id",
+    "source_media",
+    "analysis",
+    "scenes"
+  ],
+  "$defs": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "failed",
+        "not_available",
+        "not_executed"
+      ],
+      "description": "Processing status"
+    },
+    "source_media": {
+      "type": "object",
+      "required": [
+        "filename",
+        "duration",
+        "file_size"
+      ],
+      "properties": {
+        "filename": {
+          "type": "string",
+          "description": "Original filename of the media file"
+        },
+        "source_path": {
+          "type": "string",
+          "description": "Absolute or relative path to the source media file"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "description": "SHA-256 hash of file contents (not path or name)"
+        },
+        "file_size": {
+          "type": "integer",
+          "description": "File size in bytes"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Duration in seconds"
+        },
+        "video": {
+          "$ref": "#/$defs/video_metadata"
+        },
+        "audio": {
+          "$ref": "#/$defs/audio_metadata"
+        }
+      }
+    },
+    "video_metadata": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "codec"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Video width in pixels"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Video height in pixels"
+        },
+        "fps": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Frame rate in frames per second"
+        },
+        "codec": {
+          "type": "string",
+          "description": "Video codec name"
+        },
+        "bit_rate": {
+          "type": "integer",
+          "description": "Bit rate in bits per second"
+        },
+        "is_vfr": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Variable frame rate flag (true/false/null if unknown)"
+        }
+      }
+    },
+    "audio_metadata": {
+      "type": "object",
+      "properties": {
+        "present": {
+          "type": "boolean"
+        },
+        "codec": {
+          "type": "string",
+          "description": "Audio codec name"
+        },
+        "sample_rate": {
+          "type": "integer",
+          "description": "Sample rate in Hz"
+        },
+        "channels": {
+          "type": "integer",
+          "description": "Number of audio channels (1=mono, 2=stereo)"
+        }
+      }
+    },
+    "analysis_metadata": {
+      "type": "object",
+      "required": [
+        "metadata_scanning",
+        "scene_detection",
+        "timestamp",
+        "completed_at"
+      ],
+      "properties": {
+        "metadata_scanning": {
+          "$ref": "#/$defs/status"
+        },
+        "scene_detection": {
+          "$ref": "#/$defs/status"
+        },
+        "keyframe_extraction": {
+          "$ref": "#/$defs/status"
+        },
+        "transcription": {
+          "$ref": "#/$defs/transcription_status"
+        },
+        "silence_detection": {
+          "$ref": "#/$defs/status"
+        },
+        "parameters": {
+          "$ref": "#/$defs/parameters"
+        },
+        "software_versions": {
+          "$ref": "#/$defs/versions"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC ISO 8601 timestamp when analysis started"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC ISO 8601 timestamp when analysis completed"
+        }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "required": [
+        "id",
+        "start_time",
+        "end_time",
+        "duration",
+        "frame_number",
+        "end_frame"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable scene ID (format: scene_<sha256_prefix>_<start_frame>)"
+        },
+        "start_time": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Start timestamp in seconds"
+        },
+        "end_time": {
+          "type": "number",
+          "minimum": 0,
+          "description": "End timestamp in seconds"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Duration in seconds"
+        },
+        "frame_number": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Frame number at which scene starts (inclusive)"
+        },
+        "end_frame": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "End frame number (exclusive, scene boundaries are closed-open: [frame_number, end_frame))"
+        },
+        "avg_brightness": {
+          "type": "number",
+          "description": "Average brightness of the scene (optional)"
+        },
+        "shot_change_type": {
+          "type": "string",
+          "enum": [
+            "cut",
+            "fade",
+            "dissolve",
+            "unknown"
+          ],
+          "description": "Type of transition out of this scene"
+        }
+      }
+    },
+    "keyframe": {
+      "type": "object",
+      "required": [
+        "id",
+        "scene_id",
+        "timestamp",
+        "frame_number",
+        "filepath"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable keyframe ID"
+        },
+        "scene_id": {
+          "type": "string",
+          "description": "ID of the scene this keyframe belongs to"
+        },
+        "timestamp": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Timestamp of this keyframe in seconds"
+        },
+        "frame_number": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Frame number of this keyframe"
+        },
+        "filepath": {
+          "type": "string",
+          "description": "Relative path to the extracted frame image"
+        },
+        "width": {
+          "type": "integer",
+          "description": "Width of the keyframe image (original size)"
+        },
+        "height": {
+          "type": "integer",
+          "description": "Height of the keyframe image (original size)"
+        }
+      }
+    },
+    "transcription_status": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "failed",
+            "not_available",
+            "not_executed",
+            "no_speech"
+          ],
+          "description": "Transcription processing status"
+        },
+        "language": {
+          "type": "string"
+        },
+        "language_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "model": {
+          "type": "string"
+        }
+      }
+    },
+    "transcription": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "language_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "model": {
+          "type": "string"
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/transcription_segment"
+          }
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/transcription_word"
+          }
+        }
+      }
+    },
+    "transcription_segment": {
+      "type": "object",
+      "required": [
+        "id",
+        "start_time",
+        "end_time",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "start_time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end_time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Confidence score from 0.0 to 1.0 inclusive, or null if unavailable"
+        }
+      }
+    },
+    "transcription_word": {
+      "type": "object",
+      "required": [
+        "word",
+        "start_time",
+        "end_time",
+        "confidence"
+      ],
+      "properties": {
+        "word": {
+          "type": "string"
+        },
+        "start_time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end_time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Confidence score from 0.0 to 1.0 inclusive"
+        },
+        "segment_id": {
+          "type": "string"
+        },
+        "speaker_id": {
+          "type": "string"
+        }
+      }
+    },
+    "silence_region": {
+      "type": "object",
+      "required": [
+        "id",
+        "start_time",
+        "end_time",
+        "duration"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "start_time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end_time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "component",
+        "message",
+        "timestamp"
+      ],
+      "properties": {
+        "component": {
+          "type": "string",
+          "enum": [
+            "metadata_scanning",
+            "scene_detection",
+            "keyframe_extraction",
+            "transcription",
+            "silence_detection"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warning",
+            "error",
+            "critical"
+          ]
+        }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "used": {
+          "type": "object",
+          "description": "Parameters actually applied during analysis",
+          "properties": {
+            "scene_detection_threshold": {
+              "type": "number"
+            },
+            "whisper_backend": {
+              "type": "string"
+            },
+            "whisper_model": {
+              "type": "string"
+            },
+            "compute_type": {
+              "type": "string"
+            }
+          }
+        },
+        "not_executed": {
+          "type": "array",
+          "description": "Components that were not executed",
+          "items": {
+            "type": "string",
+            "enum": [
+              "whisper_transcription",
+              "silence_detection"
+            ]
+          }
+        }
+      }
+    },
+    "versions": {
+      "type": "object",
+      "description": "Software versions used in this analysis",
+      "properties": {
+        "ffmpeg": {
+          "type": "string"
+        },
+        "scenedetect": {
+          "type": "string"
+        },
+        "whisper": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
